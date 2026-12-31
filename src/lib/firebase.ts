@@ -96,6 +96,15 @@ export function parseFriendlyError(error: unknown): string {
     if (raw.includes('auth/popup-blocked')) {
       return 'O navegador bloqueou a janela de login. Permita pop-ups para este site e tente novamente.';
     }
+    if (raw.includes('auth/unauthorized-domain')) {
+      return `Este domínio (${window.location.hostname}) não está autorizado no Firebase. Adicione apenas "${window.location.hostname}" (sem https:// e sem barra) em Authentication > Settings > Authorized domains.`;
+    }
+    if (raw.includes('auth/operation-not-allowed')) {
+      return 'O login com Google não está ativado no Firebase Authentication.';
+    }
+    if (raw.includes('auth/network-request-failed')) {
+      return 'Falha de conexão com o Firebase. Verifique sua internet e tente novamente.';
+    }
     if (raw.includes('Missing or insufficient permissions')) {
       return 'Sem permissão para concluir esta operação.';
     }
