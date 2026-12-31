@@ -153,16 +153,16 @@ export function AdminView({ pools, pixSettings }: AdminViewProps) {
 
           <ol className="space-y-4 text-sm text-slate-700 list-decimal list-inside leading-relaxed">
             <li>
-              <strong>Subir para o GitHub:</strong> crie um repositório no GitHub e envie os arquivos do projeto (ou conecte pela opção de sincronização com GitHub).
+              <strong>Sincronizar com o GitHub:</strong> envie o projeto atualizado (incluindo o arquivo automático <code className="font-mono text-xs">.github/workflows/deploy-pages.yml</code>).
             </li>
             <li>
-              <strong>Build estático com caminhos relativos:</strong> no <code className="font-mono text-xs">vite.config.ts</code>, mantenha <code className="font-mono text-xs">base: './'</code> e rode <code className="font-mono text-xs">npm run build</code> para gerar a pasta <code className="font-mono text-xs">dist/</code>.
+              <strong>Ativar GitHub Pages via Actions:</strong> no repositório, acesse <em>Settings &gt; Pages</em> e em <em>Source</em> escolha <strong>GitHub Actions</strong> (não use a raiz do repositório, pois o navegador precisa do build em <code className="font-mono text-xs">dist/</code>).
             </li>
             <li>
-              <strong>Ativar GitHub Pages:</strong> em <em>Settings &gt; Pages</em> do repositório, escolha publicar pela branch <code className="font-mono text-xs">gh-pages</code> ou via GitHub Actions apontando para <code className="font-mono text-xs">dist/</code>.
+              <strong>Aguardar o deploy:</strong> na aba <em>Actions</em> do GitHub, execute ou aguarde o término de <em>Deploy Bolão Ta On to GitHub Pages</em>.
             </li>
             <li>
-              <strong>Domínios autorizados no Firebase:</strong> acesse <em>Firebase Console &gt; Authentication &gt; Settings &gt; Authorized domains</em> e adicione <code className="font-mono text-xs">SEU_USUARIO.github.io</code> para o login Google funcionar em produção.
+              <strong>Liberar domínio no Firebase:</strong> acesse <em>Firebase Console &gt; Authentication &gt; Settings &gt; Authorized domains</em> e adicione <code className="font-mono text-xs">SEU_USUARIO.github.io</code> para o login Google funcionar.
             </li>
             <li>
               <strong>Regras de segurança:</strong> revise o arquivo <code className="font-mono text-xs">firestore.rules</code> na raiz do projeto antes de divulgar o link amplamente.
