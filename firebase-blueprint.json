@@ -1,0 +1,402 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado do participante ou administrador com dados obrigatórios de cadastro e chave Pix para recebimento de prêmios.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do Firebase Authentication."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "E-mail verificado da conta Google."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "description": "Papel do usuário (definido exclusivamente como user no cadastro do cliente)."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nome completo do participante."
+        },
+        "cpf": {
+          "type": "string",
+          "maxLength": 18,
+          "pattern": "^(|\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2})$",
+          "description": "CPF formatado do participante."
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^(|\\(\\d{2}\\) \\d{4,5}-\\d{4})$",
+          "description": "WhatsApp com DDD."
+        },
+        "pixKey": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Chave Pix do participante para recebimento de prêmios ou reembolsos."
+        },
+        "pixKeyType": {
+          "type": "string",
+          "enum": ["cpf", "cnpj", "email", "telefone", "aleatoria", ""],
+          "description": "Tipo da chave Pix."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL da foto de perfil Google."
+        },
+        "onboardingComplete": {
+          "type": "boolean",
+          "description": "Indica se o usuário concluiu o cadastro obrigatório."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação do perfil (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data da última atualização (serverTimestamp)."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "role",
+        "fullName",
+        "cpf",
+        "whatsapp",
+        "pixKey",
+        "pixKeyType",
+        "photoURL",
+        "onboardingComplete",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PixSettings": {
+      "title": "PixSettings",
+      "description": "Configuração global da chave Pix do administrador para recebimento das cotas e modelo de mensagem WhatsApp.",
+      "type": "object",
+      "properties": {
+        "pixKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "description": "Chave Pix do administrador."
+        },
+        "pixKeyType": {
+          "type": "string",
+          "enum": ["cpf", "cnpj", "email", "telefone", "aleatoria"],
+          "description": "Tipo da chave Pix do administrador."
+        },
+        "receiverName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nome do recebedor da chave Pix."
+        },
+        "bankName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Banco ou instituição financeira."
+        },
+        "whatsappTemplate": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Mensagem padrão para alertas via WhatsApp."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do administrador que atualizou."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data da última atualização (serverTimestamp)."
+        }
+      },
+      "required": [
+        "pixKey",
+        "pixKeyType",
+        "receiverName",
+        "bankName",
+        "whatsappTemplate",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "Pool": {
+      "title": "Pool",
+      "description": "Bolão de loteria cadastrado pelo administrador.",
+      "type": "object",
+      "properties": {
+        "modality": {
+          "type": "string",
+          "enum": [
+            "Mega-Sena",
+            "Lotofácil",
+            "Quina",
+            "Lotomania",
+            "Dupla Sena",
+            "Timemania",
+            "Outros"
+          ],
+          "description": "Modalidade da loteria."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Título ou nome do bolão."
+        },
+        "contestNumber": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Número do concurso."
+        },
+        "drawDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "description": "Data prevista do sorteio no formato YYYY-MM-DD."
+        },
+        "drawTime": {
+          "type": "string",
+          "pattern": "^(|\\d{2}:\\d{2})$",
+          "maxLength": 5,
+          "description": "Horário limite ou do sorteio no formato HH:MM."
+        },
+        "quotaPrice": {
+          "type": "number",
+          "description": "Valor em reais de cada cota."
+        },
+        "maxQuotas": {
+          "type": "integer",
+          "description": "Limite máximo de cotas do bolão."
+        },
+        "confirmedQuotas": {
+          "type": "integer",
+          "description": "Total de cotas já confirmadas pelo administrador."
+        },
+        "rules": {
+          "type": "string",
+          "maxLength": 3000,
+          "description": "Regras completas, quantidade de jogos e critérios de rateio."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["aberto", "fechado", "encerrado"],
+          "description": "Status operacional do bolão."
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Define se é o Bolão do Momento em destaque."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visível para todos os usuários autenticados."
+        },
+        "resultNumbers": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Dezenas sorteadas após realização do concurso."
+        },
+        "prizeSummary": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Resumo de premiação ou observações pós-sorteio."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do administrador criador."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de atualização (serverTimestamp)."
+        }
+      },
+      "required": [
+        "modality",
+        "title",
+        "contestNumber",
+        "drawDate",
+        "drawTime",
+        "quotaPrice",
+        "maxQuotas",
+        "confirmedQuotas",
+        "rules",
+        "status",
+        "isFeatured",
+        "isPublic",
+        "resultNumbers",
+        "prizeSummary",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Participation": {
+      "title": "Participation",
+      "description": "Participação e comprovante de um usuário em um bolão específico.",
+      "type": "object",
+      "properties": {
+        "poolId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID do bolão relacionado."
+        },
+        "poolTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Título do bolão no momento da inscrição."
+        },
+        "poolModality": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Modalidade do bolão."
+        },
+        "poolDrawDate": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Data do sorteio."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do participante."
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nome completo do participante."
+        },
+        "userCpf": {
+          "type": "string",
+          "maxLength": 18,
+          "description": "CPF do participante para conferência administrativa."
+        },
+        "userWhatsapp": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "WhatsApp do participante para alertas."
+        },
+        "userPixKey": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Chave Pix do participante para eventual rateio."
+        },
+        "userPixKeyType": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Tipo da chave Pix."
+        },
+        "quotas": {
+          "type": "integer",
+          "description": "Quantidade de cotas solicitadas."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Valor unitário da cota validado contra o bolão."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Valor total calculado (quotas * unitPrice)."
+        },
+        "receiptUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Link compartilhável do comprovante no Google Drive."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["aguardando_envio", "em_analise", "confirmado", "recusado"],
+          "description": "Status da participação."
+        },
+        "rejectionReason": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Motivo informado pelo administrador em caso de recusa."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID do administrador que avaliou o comprovante."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data da inscrição (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data da última atualização (serverTimestamp)."
+        }
+      },
+      "required": [
+        "poolId",
+        "poolTitle",
+        "poolModality",
+        "poolDrawDate",
+        "userId",
+        "userName",
+        "userCpf",
+        "userWhatsapp",
+        "userPixKey",
+        "userPixKeyType",
+        "quotas",
+        "unitPrice",
+        "totalAmount",
+        "receiptUrl",
+        "status",
+        "rejectionReason",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfis privados dos usuários (PII isolada: acesso somente ao dono ou ao administrador bolaotaon@gmail.com)."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PixSettings" },
+      "description": "Configuração global da chave Pix do administrador (documento pix)."
+    },
+    "/pools/{poolId}": {
+      "schema": { "$ref": "#/entities/Pool" },
+      "description": "Bolões cadastrados pelo administrador, legíveis por usuários autenticados."
+    },
+    "/participations/{participationId}": {
+      "schema": { "$ref": "#/entities/Participation" },
+      "description": "Inscrições e comprovantes Google Drive (ID determinístico poolId_userId)."
+    }
+  }
+}

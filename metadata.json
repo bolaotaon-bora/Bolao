@@ -1,0 +1,6 @@
+{
+  "name": "Bolão Ta On",
+  "description": "Plataforma web moderna para gerenciamento de bolões de loteria (Mega-Sena, Lotofácil, Quina e mais) com login Google, Pix, comprovantes via Google Drive, painel administrativo e alertas via WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

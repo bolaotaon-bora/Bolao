@@ -1,0 +1,392 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Hardened Primitives
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid is string;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isEmailVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'bolaotaon@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp;
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (url == '' || url.matches('^https://[^\\s]+$'));
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string
+        && url.size() >= 12
+        && url.size() <= 500
+        && url.matches('^https://[^\\s]+$');
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 5 && data.email.size() <= 160
+        && data.role in ['user', 'admin']
+        && data.fullName is string
+        && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.cpf is string
+        && data.cpf.size() <= 18
+        && data.cpf.matches('^(|\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2})$')
+        && data.whatsapp is string
+        && data.whatsapp.size() <= 20
+        && data.whatsapp.matches('^(|\\(\\d{2}\\) \\d{4,5}-\\d{4})$')
+        && data.pixKey is string
+        && data.pixKey.size() <= 140
+        && data.pixKeyType in ['cpf', 'cnpj', 'email', 'telefone', 'aleatoria', '']
+        && isValidOptionalUrl(data.photoURL)
+        && data.onboardingComplete is bool
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function hasExactUserProfileKeys(data) {
+      let keys = [
+        'uid', 'email', 'role', 'fullName', 'cpf', 'whatsapp',
+        'pixKey', 'pixKeyType', 'photoURL', 'onboardingComplete',
+        'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidPixSettings(data) {
+      return data.pixKey is string
+        && data.pixKey.size() >= 3 && data.pixKey.size() <= 140
+        && data.pixKeyType in ['cpf', 'cnpj', 'email', 'telefone', 'aleatoria']
+        && data.receiverName is string
+        && data.receiverName.size() >= 2 && data.receiverName.size() <= 120
+        && data.bankName is string
+        && data.bankName.size() <= 80
+        && data.whatsappTemplate is string
+        && data.whatsappTemplate.size() <= 1000
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function hasExactPixSettingsKeys(data) {
+      let keys = [
+        'pixKey', 'pixKeyType', 'receiverName', 'bankName',
+        'whatsappTemplate', 'updatedBy', 'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidPool(data) {
+      return data.modality in [
+          'Mega-Sena', 'Lotofácil', 'Quina', 'Lotomania',
+          'Dupla Sena', 'Timemania', 'Outros'
+        ]
+        && data.title is string
+        && data.title.size() >= 3 && data.title.size() <= 120
+        && data.contestNumber is string
+        && data.contestNumber.size() <= 30
+        && data.drawDate is string
+        && data.drawDate.size() == 10
+        && data.drawDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.drawTime is string
+        && data.drawTime.size() <= 5
+        && data.drawTime.matches('^(|\\d{2}:\\d{2})$')
+        && data.quotaPrice is number
+        && data.quotaPrice > 0 && data.quotaPrice <= 100000
+        && data.maxQuotas is int
+        && data.maxQuotas >= 1 && data.maxQuotas <= 5000
+        && data.confirmedQuotas is int
+        && data.confirmedQuotas >= 0 && data.confirmedQuotas <= 5000
+        && data.rules is string
+        && data.rules.size() <= 3000
+        && data.status in ['aberto', 'fechado', 'encerrado']
+        && data.isFeatured is bool
+        && data.isPublic is bool
+        && data.resultNumbers is string
+        && data.resultNumbers.size() <= 120
+        && data.prizeSummary is string
+        && data.prizeSummary.size() <= 500
+        && data.createdBy is string
+        && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function hasExactPoolKeys(data) {
+      let keys = [
+        'modality', 'title', 'contestNumber', 'drawDate', 'drawTime',
+        'quotaPrice', 'maxQuotas', 'confirmedQuotas', 'rules', 'status',
+        'isFeatured', 'isPublic', 'resultNumbers', 'prizeSummary',
+        'createdBy', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidParticipation(data) {
+      return data.poolId is string
+        && isValidId(data.poolId)
+        && data.poolTitle is string
+        && data.poolTitle.size() >= 1 && data.poolTitle.size() <= 120
+        && data.poolModality is string
+        && data.poolModality.size() >= 1 && data.poolModality.size() <= 40
+        && data.poolDrawDate is string
+        && data.poolDrawDate.size() <= 10
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userName is string
+        && data.userName.size() >= 2 && data.userName.size() <= 120
+        && data.userCpf is string
+        && data.userCpf.size() <= 18
+        && data.userWhatsapp is string
+        && data.userWhatsapp.size() <= 20
+        && data.userPixKey is string
+        && data.userPixKey.size() <= 140
+        && data.userPixKeyType is string
+        && data.userPixKeyType.size() <= 20
+        && data.quotas is int
+        && data.quotas >= 1 && data.quotas <= 500
+        && data.unitPrice is number
+        && data.unitPrice > 0 && data.unitPrice <= 100000
+        && data.totalAmount is number
+        && data.totalAmount > 0 && data.totalAmount <= 50000000
+        && math.abs(data.totalAmount - (data.quotas * data.unitPrice)) < 0.01
+        && isValidOptionalUrl(data.receiptUrl)
+        && data.status in ['aguardando_envio', 'em_analise', 'confirmado', 'recusado']
+        && data.rejectionReason is string
+        && data.rejectionReason.size() <= 400
+        && data.reviewedBy is string
+        && data.reviewedBy.size() <= 128
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function hasExactParticipationKeys(data) {
+      let keys = [
+        'poolId', 'poolTitle', 'poolModality', 'poolDrawDate',
+        'userId', 'userName', 'userCpf', 'userWhatsapp',
+        'userPixKey', 'userPixKeyType',
+        'quotas', 'unitPrice', 'totalAmount',
+        'receiptUrl', 'status', 'rejectionReason', 'reviewedBy',
+        'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    // ------------------------------------------------------------------
+    // /test/connection (startup connectivity probe)
+    // ------------------------------------------------------------------
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} — PII isolated to owner or admin
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && hasExactUserProfileKeys(incoming())
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().role == 'user'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().role == existing().role
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'cpf', 'whatsapp', 'pixKey', 'pixKeyType',
+            'photoURL', 'onboardingComplete', 'updatedAt'
+          ])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'cpf', 'whatsapp', 'pixKey', 'pixKeyType',
+            'onboardingComplete', 'updatedAt'
+          ]))
+        );
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // /settings/{settingId} — Admin Pix Settings (doc ID: pix)
+    // ------------------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && hasExactPixSettingsKeys(incoming())
+        && isValidPixSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && isValidPixSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pixKey', 'pixKeyType', 'receiverName', 'bankName',
+          'whatsappTemplate', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // /pools/{poolId} — Lottery Pools
+    // ------------------------------------------------------------------
+    match /pools/{poolId} {
+      allow get: if isSignedIn() && isValidId(poolId) && (existing().isPublic == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.isPublic == true || isAdmin());
+
+      allow create: if isAdmin()
+        && isValidId(poolId)
+        && hasExactPoolKeys(incoming())
+        && isValidPool(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().confirmedQuotas == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(poolId)
+        && isValidPool(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'modality', 'title', 'contestNumber', 'drawDate', 'drawTime',
+          'quotaPrice', 'maxQuotas', 'confirmedQuotas', 'rules', 'status',
+          'isFeatured', 'isPublic', 'resultNumbers', 'prizeSummary', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(poolId);
+    }
+
+    // ------------------------------------------------------------------
+    // /participations/{participationId} — User entries & Drive receipts
+    // ------------------------------------------------------------------
+    match /participations/{participationId} {
+      allow get: if isSignedIn()
+        && isValidId(participationId)
+        && (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isEmailVerified()
+        && isValidId(participationId)
+        && hasExactParticipationKeys(incoming())
+        && isValidParticipation(incoming())
+        && incoming().userId == request.auth.uid
+        && participationId == incoming().poolId + '_' + request.auth.uid
+        && incoming().status in ['aguardando_envio', 'em_analise']
+        && (incoming().status != 'em_analise' || isValidHttpsUrl(incoming().receiptUrl))
+        && incoming().rejectionReason == ''
+        && incoming().reviewedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/pools/$(incoming().poolId))
+        && get(/databases/$(database)/documents/pools/$(incoming().poolId)).data.status == 'aberto'
+        && incoming().unitPrice == get(/databases/$(database)/documents/pools/$(incoming().poolId)).data.quotaPrice;
+
+      allow update: if isEmailVerified()
+        && isValidId(participationId)
+        && isValidParticipation(incoming())
+        && incoming().poolId == existing().poolId
+        && incoming().userId == existing().userId
+        && incoming().unitPrice == existing().unitPrice
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin review / status management / quota adjustment
+          (
+            isAdmin()
+            && incoming().reviewedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'rejectionReason', 'reviewedBy', 'quotas', 'totalAmount', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Owner updates quotas or submits/resubmits Drive receipt while pool is open and not yet confirmed
+          (
+            isOwner(existing().userId)
+            && existing().status != 'confirmado'
+            && incoming().status in ['aguardando_envio', 'em_analise']
+            && (incoming().status != 'em_analise' || isValidHttpsUrl(incoming().receiptUrl))
+            && incoming().rejectionReason == ''
+            && incoming().reviewedBy == existing().reviewedBy
+            && get(/databases/$(database)/documents/pools/$(existing().poolId)).data.status == 'aberto'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'quotas', 'totalAmount', 'receiptUrl', 'status', 'rejectionReason',
+              'userName', 'userCpf', 'userWhatsapp', 'userPixKey', 'userPixKeyType', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(participationId)
+        && (
+          isAdmin() ||
+          (isEmailVerified() && isOwner(existing().userId) && existing().status == 'aguardando_envio')
+        );
+    }
+  }
+}
